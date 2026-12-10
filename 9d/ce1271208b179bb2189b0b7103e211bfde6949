@@ -1,0 +1,19 @@
+healthri-basket-api/healthri-basket-api.csproj
+  s_6aba1d1efcb034::t_d8ce341038d016 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9dce1271208b179bb2189b0b7103e211bfde6949",
+  "prompts": {},
+  "sessions": {
+    "s_6aba1d1efcb034": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bf4e6b7-c202-4af9-b250-126b67be0527",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "kburger <burger+github@gmail.com>"
+    }
+  }
+}

@@ -13,7 +13,7 @@
     depends_on:
       keycloak:
         condition: service_healthy
-      postgres-db:
+      db:
         condition: service_healthy
 
   keycloak:
@@ -26,15 +26,17 @@
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HEALTH_ENABLED=true
+      - KC_DB=postgres
       - KC_HTTP_ENABLED=true
       - KC_HOSTNAME_STRICT=false
-      - KC_DB_URL=jdbc:postgresql://postgres-db:5432/keycloak
+      - KC_DB_URL=jdbc:postgresql://db:5432/keycloak
       - KC_DB_USERNAME=test
       - KC_DB_PASSWORD=test
       # Tracing is enabled in the image; disable sampling locally (no OTLP collector).
       - KC_TRACING_SAMPLER_RATIO=0.0
     depends_on:
-      postgres-db:
+      db:
         condition: service_healthy
     healthcheck:
       # The Keycloak image has no curl, so probe the management port (9000) with bash's /dev/tcp.
@@ -49,7 +51,7 @@
       retries: 10
       start_period: 60s
 
-  postgres-db:
+  db:
     image: postgres:16
     container_name: postgres
     # Exposing the Postgres port to the host is intended ONLY for local development.
@@ -78,9 +80,9 @@
     ports:
       - "8082:8081"
     environment:
-      PGWEB_DATABASE_URL: postgres://test:test@postgres-db:5432/healthri_basket_api?sslmode=disable
+      PGWEB_DATABASE_URL: postgres://test:test@db:5432/healthri_basket_api?sslmode=disable
     depends_on:
-      postgres-db:
+      db:
         condition: service_healthy
 
 volumes:

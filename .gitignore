@@ -58,5 +58,7 @@ nunit-*.xml
 /.vs
 /healthri-basket-api/.vs
 /healthri-basket-api/.env
+/.env.*
+!/.env.example
 .idea/
 /.env

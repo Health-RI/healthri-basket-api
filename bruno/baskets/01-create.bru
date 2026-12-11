@@ -1,0 +1,31 @@
+meta {
+  name: Create basket
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "Bruno test basket", "isDefault": false }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("basketId", res.body.id);
+  bru.setVar("slug", res.body.slug);
+}
+
+tests {
+  test("returns the new basket", function () {
+    expect(res.body.name).to.equal("Bruno test basket");
+    expect(res.body.items).to.have.lengthOf(0);
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: List baskets (pick up new slug after rename)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/users
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const b = res.body.find(x => x.id === bru.getVar("basketId"));
+  bru.setVar("slug", b.slug);
+}
+
+tests {
+  test("name changed", function () {
+    const b = res.body.find(x => x.id === bru.getVar("basketId"));
+    expect(b.name).to.equal("Bruno renamed basket");
+  });
+}

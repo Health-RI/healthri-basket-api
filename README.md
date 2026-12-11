@@ -8,7 +8,24 @@ To test the API:
    ```bash
    cp .env.example .env
    ```
-   Set `OPENID_AUTHORITY`, `OPENID_ISSUER` and `OPENID_AUDIENCE` in `.env`. All three are required, otherwise the API exits at startup. The API requires an HTTPS authority (`RequireHttpsMetadata` is enabled), so point them at an HTTPS Keycloak/IdP. The Keycloak in `docker-compose.yaml` only serves plain HTTP on `http://localhost:8080`. `OPENID_AUDIENCE` must match the `aud` claim of your access tokens.
+   Set `OPENID_AUTHORITY`, `OPENID_ISSUER` and `OPENID_AUDIENCE` in `.env`. All three are required, otherwise the API exits at startup. `OPENID_AUDIENCE` must match the `aud` claim of your access tokens, and `OPENID_ISSUER` the `iss` claim.
+
+   `OPENID_REQUIRE_HTTPS_METADATA` (default `true`) makes the API insist on an HTTPS authority. The Keycloak in `docker-compose.yaml` only serves plain HTTP, so for it set `OPENID_REQUIRE_HTTPS_METADATA=false` together with:
+
+   ```
+   OPENID_AUTHORITY=http://keycloak:8080/realms/health-ri
+   OPENID_ISSUER=http://localhost:8080/realms/health-ri
+   OPENID_AUDIENCE=basket-api
+   ```
+
+   The authority is the address the API container uses (`keycloak` is the compose service); the issuer is what appears in tokens fetched from your host (`localhost`). Never set it to `false` against a deployed environment.
+
+   The compose Keycloak imports a local `health-ri` realm (`keycloak/health-ri-realm.json`) with the same clients as the deployed environments: `basket-api` (token audience) and `catalogue-vue` (its tokens carry `aud=basket-api`). It also has a test user `basket-tester` / `basket-tester` whose `sub` is a GUID. Get a token with:
+
+   ```bash
+   curl -s -X POST http://localhost:8080/realms/health-ri/protocol/openid-connect/token \
+     -d grant_type=password -d client_id=catalogue-vue -d username=basket-tester -d password=basket-tester
+   ```
 
 2. Run the application:
    ```bash
@@ -23,6 +40,40 @@ To test the API:
    | PostgreSQL | `localhost:5432` |
 
 3. User UUIDs follow the structure: `00000000-0000-0000-0000-000000000001`
+
+## Debugging against a deployed Keycloak (test / acc)
+
+The API only needs `OPENID_AUTHORITY`, `OPENID_ISSUER` and `OPENID_AUDIENCE` to find its identity provider, so you can run it locally against the Keycloak of a deployed environment instead of the compose one. A deployed authority is HTTPS, which also avoids the `RequireHttpsMetadata` limit of the compose Keycloak.
+
+| Environment | `OPENID_AUTHORITY` and `OPENID_ISSUER` | `OPENID_AUDIENCE` |
+|---|---|---|
+| test | `https://keycloak-test.healthdata.nl/realms/health-ri` | `basket-api` |
+| acc | `https://keycloak-acc.healthdata.nl/realms/health-ri` | `basket-api` |
+
+(Values from `healthri-infra-as-code`. For acc, the deployed API's `OPENID_ISSUER` is currently `https://keycloak-acc.healthdata.nl/realms/`, without the realm. That is a known inconsistency there; locally use the full realm URL above, because it is what the token's `iss` claim contains.)
+
+1. Create an env file per target. `.env.*` files are git-ignored (except `.env.example`), so they are never committed:
+
+   ```bash
+   cp .env.example .env.acc    # then set the three OPENID_* values from the table
+   ```
+
+   Keep `DB_CONNECTION_STRING` pointing at the local `db` container.
+
+2. Start only the API and its database, with that env file, and skip the local Keycloak:
+
+   ```bash
+   ENV_FILE=.env.acc docker compose up -d --no-deps db healthri-basket-api
+   ```
+
+   Without `ENV_FILE` the default `.env` is used. Switch back to the local Keycloak with a plain `docker compose up -d`.
+
+3. Get an access token from that environment and paste it into Swagger (Authorize) or the Bruno `token` variable. The token must come from the `catalogue-vue` client (its tokens carry `aud=basket-api`), and its `iss` must equal `OPENID_ISSUER`.
+   - The real `catalogue-vue` client has no password login and its redirect URIs do not include `localhost`: test allows `https://healthricatalogue.acceptance.betawerk.eu/*`, acc allows `https://healthricatalogue.staging.betawerk.eu/*` and `https://healthri-catalogue.dev.bw:8443/*`. A browser login started from `localhost` is therefore rejected.
+   - Practical option: log in to the catalogue frontend of that environment and copy the access token from the browser developer tools. Allowing `localhost` as a redirect URI would need a change in `healthri-infra-as-code`.
+   - Access tokens are short-lived, so refresh the token when you get 401.
+
+Use test or acc only. Do not point local development at production: tokens there belong to real users.
 
 ## Creating a New Basket
 

@@ -1,0 +1,19 @@
+meta {
+  name: Request with invalid token is rejected
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: not-a-valid-jwt
+}
+
+assert {
+  res.status: eq 401
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Add items
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}/items
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "itemIds": ["dataset-1", "dataset-2"] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("basket has both items", function () {
+    expect(res.body.items).to.have.lengthOf(2);
+  });
+}

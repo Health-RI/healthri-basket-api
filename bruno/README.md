@@ -32,4 +32,4 @@ its own basket and deletes it at the end.
 2. In the `local` environment, paste it into the secret variable `token`.
    Without a token the whole folder is skipped.
 
-CLI (optional, needs `@usebruno/cli`): `bru run baskets --env local --env-var token=<jwt>`
+CLI (optional, needs `@usebruno/cli`), run from this folder: `bru run public baskets --env local --env-var token=<jwt>`

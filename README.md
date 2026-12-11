@@ -32,6 +32,8 @@ To test the API:
    docker compose up -d
    ```
 
+   The first start on an empty database takes about 2.5 minutes: Keycloak imports the local realm and compose only starts the API once Keycloak and PostgreSQL are healthy (on Apple Silicon Keycloak also runs emulated). Later starts take under a minute. Check progress with `docker compose ps`.
+
    | Service | URL |
    |---|---|
    | API / Swagger UI | `http://localhost:8081/swagger` |
@@ -41,7 +43,12 @@ To test the API:
 
 3. The API identifies the user from the `sub` claim of the access token, which must be a GUID (the local test user `basket-tester` has `00000000-0000-0000-0000-000000000001`). There is no user id in the URL.
 
-4. Run the Bruno collection in [`bruno/`](bruno/README.md) for a quick end-to-end check.
+4. Run the Bruno collection in [`bruno/`](bruno/README.md) for a quick end-to-end check, once `docker compose ps` shows Keycloak as healthy. With the [Bruno CLI](https://docs.usebruno.com/bru-cli/overview) (`npm install -g @usebruno/cli`) and a token from step 1:
+   ```bash
+   cd bruno
+   bru run public baskets --env local --env-var token=<access_token>
+   ```
+   Without the CLI, open the `bruno/` folder in the Bruno app instead.
 
 ## Debugging against a deployed Keycloak (test / acc)
 

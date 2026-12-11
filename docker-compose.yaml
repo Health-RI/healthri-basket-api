@@ -53,7 +53,8 @@
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      # First start on an empty database also imports the local realm (~2.5 min under amd64 emulation).
+      start_period: 150s
 
   db:
     image: postgres:16

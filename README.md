@@ -39,7 +39,9 @@ To test the API:
    | pgweb (PostgreSQL browser) | `http://localhost:8082` |
    | PostgreSQL | `localhost:5432` |
 
-3. User UUIDs follow the structure: `00000000-0000-0000-0000-000000000001`
+3. The API identifies the user from the `sub` claim of the access token, which must be a GUID (the local test user `basket-tester` has `00000000-0000-0000-0000-000000000001`). There is no user id in the URL.
+
+4. Run the Bruno collection in [`bruno/`](bruno/README.md) for a quick end-to-end check.
 
 ## Debugging against a deployed Keycloak (test / acc)
 
@@ -77,23 +79,24 @@ Use test or acc only. Do not point local development at production: tokens there
 
 ## Creating a New Basket
 
-To create a new basket, use the POST endpoint:
+All endpoints under `/api/v1/baskets` require a bearer token.
 
-**Endpoint:** `POST /api/v1/baskets/{userUuid}`
+**Endpoint:** `POST /api/v1/baskets`
 
-The payload is just the name you want to give the basket.
-
-**Example payload:**
+**Example payload:** `name` is required; `isDefault` and `slug` are optional.
 ```json
-"My Sample Basket"
+{ "name": "My Sample Basket", "isDefault": false }
 ```
 
-**Complete example:**
+**Complete example** (with `$TOKEN` from the token command above):
 ```bash
-curl -X POST "http://localhost:8080/api/v1/baskets/00000000-0000-0000-0000-000000000001" \
+curl -X POST "http://localhost:8081/api/v1/baskets" \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '"My Sample Basket"'
+  -d '{"name": "My Sample Basket", "isDefault": false}'
 ```
+
+Other endpoints: `GET /api/v1/baskets/users`, `GET|DELETE /api/v1/baskets/{slug}`, `PUT /{slug}/rename`, `POST /{slug}/archive`, `POST /{slug}/restore`, `POST /{slug}/items`, `DELETE /{slug}/items` and `DELETE /{slug}/items/{itemId}`. See Swagger for the schemas.
 
 ## Deployment
 

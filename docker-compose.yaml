@@ -1,0 +1,87 @@
+﻿services:
+  healthri-basket-api:
+    image: healthri-basket-api
+    container_name: healthri-basket-api
+    build:
+      context: ./healthri-basket-api
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8080"
+    env_file:
+      - path: .env
+        required: true
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      postgres-db:
+        condition: service_healthy
+
+  keycloak:
+    image: ghcr.io/health-ri/healthri-keycloak:26.8.2-1
+    # The published image is linux/amd64 only; it runs emulated on Apple Silicon.
+    platform: linux/amd64
+    container_name: keycloak
+    ports:
+      - "8080:8080"
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HTTP_ENABLED=true
+      - KC_HOSTNAME_STRICT=false
+      - KC_DB_URL=jdbc:postgresql://postgres-db:5432/keycloak
+      - KC_DB_USERNAME=test
+      - KC_DB_PASSWORD=test
+      # Tracing is enabled in the image; disable sampling locally (no OTLP collector).
+      - KC_TRACING_SAMPLER_RATIO=0.0
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    healthcheck:
+      # The Keycloak image has no curl, so probe the management port (9000) with bash's /dev/tcp.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          read -r line <&3 && [[ "$$line" == *" 200 "* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  postgres-db:
+    image: postgres:16
+    container_name: postgres
+    # Exposing the Postgres port to the host is intended ONLY for local development.
+    # Remove or restrict this in production environments to avoid security risks.
+    ports:
+      - "5432:5432"
+    restart: always
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: healthri_basket_api
+    volumes:
+      - pg16data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  pgweb:
+    image: sosedoff/pgweb
+    container_name: pgweb
+    restart: unless-stopped
+    ports:
+      - "8082:8081"
+    environment:
+      PGWEB_DATABASE_URL: postgres://test:test@postgres-db:5432/healthri_basket_api?sslmode=disable
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+
+volumes:
+  pg16data:  

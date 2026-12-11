@@ -4,12 +4,23 @@
 
 To test the API:
 
-1. Run the application:
+1. Create your environment file from the template:
+   ```bash
+   cp .env.example .env
+   ```
+   Set `OPENID_AUTHORITY`, `OPENID_ISSUER` and `OPENID_AUDIENCE` in `.env`. All three are required, otherwise the API exits at startup. The API requires an HTTPS authority (`RequireHttpsMetadata` is enabled), so point them at an HTTPS Keycloak/IdP. The Keycloak in `docker-compose.yaml` only serves plain HTTP on `http://localhost:8080`. `OPENID_AUDIENCE` must match the `aud` claim of your access tokens.
+
+2. Run the application:
    ```bash
    docker compose up -d
    ```
 
-2. Access the Swagger UI at: `http://localhost:8080/swagger`
+   | Service | URL |
+   |---|---|
+   | API / Swagger UI | `http://localhost:8081/swagger` |
+   | Keycloak | `http://localhost:8080` |
+   | pgweb (PostgreSQL browser) | `http://localhost:8082` |
+   | PostgreSQL | `localhost:5432` |
 
 3. User UUIDs follow the structure: `00000000-0000-0000-0000-000000000001`
 

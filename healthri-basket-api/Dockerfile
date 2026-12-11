@@ -1,24 +1,23 @@
-﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-EXPOSE 8080
-
+# Build context is this folder (healthri-basket-api/).
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
-COPY ["healthri-basket-api.csproj", "/src/healthri-basket-api/"]
+WORKDIR /src
 
-WORKDIR "/src/healthri-basket-api"
-RUN dotnet restore "healthri-basket-api.csproj"
+# Restore in its own layer: it is only rebuilt when the csproj changes,
+# so source-only changes reuse the cached packages.
+COPY healthri-basket-api.csproj .
+RUN dotnet restore healthri-basket-api.csproj
+
 COPY . .
-RUN dotnet build "healthri-basket-api.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet publish healthri-basket-api.csproj \
+    -c $BUILD_CONFIGURATION \
+    -o /app/publish \
+    --no-restore \
+    /p:UseAppHost=false
 
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "healthri-basket-api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-
-FROM base AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-azurelinux3.0-distroless AS final
+USER $APP_UID
 WORKDIR /app
-COPY --from=publish /app/publish .
+EXPOSE 8080
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "healthri-basket-api.dll"]

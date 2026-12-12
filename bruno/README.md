@@ -32,4 +32,14 @@ its own basket and deletes it at the end.
 2. In the `local` environment, paste it into the secret variable `token`.
    Without a token the whole folder is skipped.
 
-CLI (optional, needs `@usebruno/cli`), run from this folder: `bru run public baskets --env local --env-var token=<jwt>`
+## `frontend-flow/` (needs a token)
+
+Replays what the catalogue frontend sends: it asks the public discovery API
+(`discoveryUrl` in the `local` environment, read-only, no token) for a real dataset id, creates a
+basket with `name` and `slug`, adds the dataset with `{ "itemIds": [...] }`, removes it, and deletes
+the basket. It uses a fresh slug per run (`catalogue-basket-<timestamp>`) because the API
+soft-deletes baskets and keeps their slug reserved. The frontend itself always uses `catalogue-basket`.
+Needs internet access for the discovery call.
+
+CLI (optional, needs `@usebruno/cli`), run from this folder:
+`bru run public baskets frontend-flow --env local --env-var token=<jwt>`

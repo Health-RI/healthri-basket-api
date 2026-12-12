@@ -46,7 +46,7 @@ To test the API:
 4. Run the Bruno collection in [`bruno/`](bruno/README.md) for a quick end-to-end check, once `docker compose ps` shows Keycloak as healthy. With the [Bruno CLI](https://docs.usebruno.com/bru-cli/overview) (`npm install -g @usebruno/cli`) and a token from step 1:
    ```bash
    cd bruno
-   bru run public baskets --env local --env-var token=<access_token>
+   bru run public baskets frontend-flow --env local --env-var token=<access_token>
    ```
    Without the CLI, open the `bruno/` folder in the Bruno app instead.
 

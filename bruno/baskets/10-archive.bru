@@ -1,0 +1,15 @@
+meta {
+  name: Archive basket
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}/archive
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

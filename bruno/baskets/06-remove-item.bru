@@ -1,0 +1,15 @@
+meta {
+  name: Remove one item
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}/items/8ed04784-9301-452f-9f74-527afa3b2453
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

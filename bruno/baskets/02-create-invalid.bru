@@ -1,0 +1,19 @@
+meta {
+  name: Create basket with empty name is rejected
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "", "isDefault": false }
+}
+
+assert {
+  res.status: eq 400
+}

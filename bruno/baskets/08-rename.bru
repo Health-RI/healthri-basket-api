@@ -1,0 +1,19 @@
+meta {
+  name: Rename basket
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}/rename
+  body: json
+  auth: inherit
+}
+
+body:json {
+  "Bruno renamed basket"
+}
+
+assert {
+  res.status: eq 200
+}

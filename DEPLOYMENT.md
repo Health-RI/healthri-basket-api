@@ -16,7 +16,7 @@ docker compose up -d
 Then open Swagger at:
 
 ```text
-http://localhost:8080/swagger
+http://localhost:8081/swagger
 ```
 
 ## Azure Deployment

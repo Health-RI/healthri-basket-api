@@ -1,0 +1,25 @@
+meta {
+  name: Add items
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}/items
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "itemIds": ["8ed04784-9301-452f-9f74-527afa3b2453", "61f466e6-831f-4ad2-82a0-7357d8495411"] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("basket has both items", function () {
+    expect(res.body.items).to.have.lengthOf(2);
+  });
+}

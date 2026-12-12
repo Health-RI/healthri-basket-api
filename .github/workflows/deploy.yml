@@ -46,10 +46,11 @@ jobs:
       - name: Build and push image
         uses: docker/build-push-action@v7
         with:
-          context: .
-          file: healthri-basket-api/Dockerfile
+          context: ./healthri-basket-api
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Azure login
         uses: azure/login@v3

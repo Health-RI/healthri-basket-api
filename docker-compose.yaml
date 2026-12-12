@@ -1,31 +1,68 @@
-﻿services:
+services:
   healthri-basket-api:
     image: healthri-basket-api
     container_name: healthri-basket-api
     build:
-      context: .
-      dockerfile: ./healthri-basket-api/Dockerfile
+      context: ./healthri-basket-api
+      dockerfile: Dockerfile
     ports:
       - "8081:8080"
     env_file:
-      - path: ./healthri-basket-api/.env
+      - path: ${ENV_FILE:-.env}
         required: true
-    depends_on: [keycloak, db, adminer]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      db:
+        condition: service_healthy
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.3.4
+    image: ghcr.io/health-ri/healthri-keycloak:26.8.2-1
+    # The published image is linux/amd64 only; it runs emulated on Apple Silicon.
+    platform: linux/amd64
     container_name: keycloak
+    # Imports the local health-ri realm (same realm/clients as the deployed environments) on first start.
+    command: ["start", "--optimized", "--import-realm"]
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
     ports:
       - "8080:8080"
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
-    volumes:
-      - keycloak_data:/opt/keycloak/data
-    command: ["start-dev"]
+      - KC_HEALTH_ENABLED=true
+      - KC_DB=postgres
+      - KC_HTTP_ENABLED=true
+      - KC_HOSTNAME_STRICT=false
+      - KC_DB_URL=jdbc:postgresql://db:5432/keycloak
+      - KC_DB_USERNAME=test
+      - KC_DB_PASSWORD=test
+      # Tracing is enabled in the image; disable sampling locally (no OTLP collector).
+      - KC_TRACING_SAMPLER_RATIO=0.0
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The Keycloak image has no curl, so probe the management port (9000) with bash's /dev/tcp.
+      # /health/ready (not /live) also covers the database, which is what the API depends on.
+      test:
+        - CMD-SHELL
+        - |
+          set -e
+          exec 3<>/dev/tcp/localhost/9000
+          echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          timeout 2 grep -E '"status"[[:space:]]*:[[:space:]]*"UP"' <&3
+      # Probe often while starting (start_interval) so dependents start as soon as Keycloak is ready,
+      # then relax to a normal interval. The first start on an empty database also imports the local
+      # realm (~2.5 min under amd64 emulation), hence the long start_period.
+      start_period: 150s
+      start_interval: 3s
+      interval: 15s
+      timeout: 5s
+      retries: 3
 
   db:
-    image: postgres:18
+    image: postgres:16
     container_name: postgres
     # Exposing the Postgres port to the host is intended ONLY for local development.
     # Remove or restrict this in production environments to avoid security risks.
@@ -37,15 +74,26 @@
       POSTGRES_PASSWORD: test
       POSTGRES_DB: healthri_basket_api
     volumes:
-      - pg18data:/var/lib/postgresql
-  
-  adminer:
-    image: adminer
-    container_name: adminer
-    restart: always
+      - pg16data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  pgweb:
+    image: sosedoff/pgweb
+    container_name: pgweb
+    restart: unless-stopped
     ports:
-      - "8082:8080"
+      - "8082:8081"
+    environment:
+      PGWEB_DATABASE_URL: postgres://test:test@db:5432/healthri_basket_api?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
-  keycloak_data:
-  pg18data:  
+  pg16data:  

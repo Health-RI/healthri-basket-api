@@ -1,0 +1,15 @@
+meta {
+  name: Unknown slug returns 404
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/does-not-exist-bruno
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

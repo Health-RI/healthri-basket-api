@@ -1,0 +1,26 @@
+meta {
+  name: Create basket with name and slug (as the catalogue frontend does)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "Catalogue Basket", "slug": "{{basketSlug}}", "isDefault": false }
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("keeps the requested slug and starts empty", function () {
+    expect(res.body.slug).to.equal(bru.getVar("basketSlug"));
+    expect(res.body.items).to.have.lengthOf(0);
+  });
+}

@@ -8,6 +8,8 @@ To test the API:
    ```bash
    cp .env.example .env
    ```
+   `GSS Encryption Mode=Disable` in `DB_CONNECTION_STRING` stops the PostgreSQL driver from probing for Kerberos (GSS) encryption. The runtime image has no `libgssapi` on purpose (smaller, and the API does not use Kerberos), so without this option the log shows `Cannot load library libgssapi_krb5.so.2`. That message is harmless and can be ignored if you leave the option out.
+
    Set `OPENID_AUTHORITY`, `OPENID_ISSUER` and `OPENID_AUDIENCE` in `.env`. All three are required, otherwise the API exits at startup. `OPENID_AUDIENCE` must match the `aud` claim of your access tokens, and `OPENID_ISSUER` the `iss` claim.
 
    `OPENID_REQUIRE_HTTPS_METADATA` (default `true`) makes the API insist on an HTTPS authority. The Keycloak in `docker-compose.yaml` only serves plain HTTP, so for it set `OPENID_REQUIRE_HTTPS_METADATA=false` together with:

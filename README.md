@@ -37,6 +37,7 @@ To test the API:
    | Service | URL |
    |---|---|
    | API / Swagger UI | `http://localhost:8081/swagger` |
+   | OpenAPI spec (JSON) | `http://localhost:8081/swagger/v1/swagger.json` |
    | Keycloak | `http://localhost:8080` |
    | pgweb (PostgreSQL browser) | `http://localhost:8082` |
    | PostgreSQL | `localhost:5432` |
@@ -133,9 +134,34 @@ curl -X POST "http://localhost:8081/api/v1/baskets/my-sample-basket/items" \
 
 Remove one item with `DELETE /api/v1/baskets/my-sample-basket/items/8ed04784-9301-452f-9f74-527afa3b2453`, or all items with `DELETE /api/v1/baskets/my-sample-basket/items`.
 
-## Other endpoints
+## Reading, renaming, archiving and deleting baskets
 
-`GET /api/v1/baskets/users`, `GET|DELETE /api/v1/baskets/{slug}`, `PUT /{slug}/rename`, `POST /{slug}/archive`, `POST /{slug}/restore`, `POST /{slug}/items`, `DELETE /{slug}/items` and `DELETE /{slug}/items/{itemId}`. See Swagger for the schemas.
+Set up once (`$TOKEN` as above). The examples use the basket `my-sample-basket` and one of the dataset ids from the previous section:
+
+```bash
+BASKETS=http://localhost:8081/api/v1/baskets
+AUTH="Authorization: Bearer $TOKEN"
+```
+
+| Operation | Request | Success |
+|---|---|---|
+| List my baskets | `curl "$BASKETS/users" -H "$AUTH"` | 200 |
+| Get one basket | `curl "$BASKETS/my-sample-basket" -H "$AUTH"` | 200 (404 if unknown) |
+| Rename | `curl -X PUT "$BASKETS/my-sample-basket/rename" -H "$AUTH" -H "Content-Type: application/json" -d '"Renamed basket"'` | 200 |
+| Archive | `curl -X POST "$BASKETS/my-sample-basket/archive" -H "$AUTH"` | 200 |
+| Restore | `curl -X POST "$BASKETS/my-sample-basket/restore" -H "$AUTH"` | 200 |
+| Remove one item | `curl -X DELETE "$BASKETS/my-sample-basket/items/8ed04784-9301-452f-9f74-527afa3b2453" -H "$AUTH"` | 200 |
+| Clear all items | `curl -X DELETE "$BASKETS/my-sample-basket/items" -H "$AUTH"` | 200 |
+| Delete the basket | `curl -X DELETE "$BASKETS/my-sample-basket" -H "$AUTH"` | 204 |
+
+Things to know:
+- The rename body is a bare JSON string (`'"Renamed basket"'`), not an object.
+- **Rename changes the slug.** It is derived from the new name (`renamed-basket`), and the old slug then returns 404. Read the new slug from `GET $BASKETS/users`.
+- A basket has a `status`: `0` active, `1` archived, `2` deleted.
+- Deleting is a soft delete. The basket stays in the list and in `GET` with `status` 2, and its slug stays reserved, so creating another basket with the same name gives a slug with a suffix (`my-sample-basket-1`).
+- The default basket (`isDefault: true`) cannot be deleted.
+- **Swagger UI** (`http://localhost:8081/swagger`) lists every endpoint with its schemas and response codes, and you can try calls there: click *Authorize*, paste the access token, then use *Try it out*.
+- **OpenAPI document** (`http://localhost:8081/swagger/v1/swagger.json`) is the machine-readable spec, for importing into tools or generating clients. It is generated from the code and needs no token. API Management imports the deployed API from the same path (`/swagger/v1/swagger.json`).
 
 ## Deployment
 

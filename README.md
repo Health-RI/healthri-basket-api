@@ -43,12 +43,16 @@ To test the API:
 
 3. The API identifies the user from the `sub` claim of the access token, which must be a GUID (the local test user `basket-tester` has `00000000-0000-0000-0000-000000000001`). There is no user id in the URL.
 
-4. Run the Bruno collection in [`bruno/`](bruno/README.md) for a quick end-to-end check, once `docker compose ps` shows Keycloak as healthy. With the [Bruno CLI](https://docs.usebruno.com/bru-cli/overview) (`npm install -g @usebruno/cli`) and a token from step 1:
+4. Run the Bruno tests ([`bruno/`](bruno/README.md)) for a quick end-to-end check. Wait until `docker compose ps` shows Keycloak as healthy, then from the repository root:
    ```bash
+   npm install -g @usebruno/cli      # once
    cd bruno
-   bru run public baskets frontend-flow --env local --env-var token=<access_token>
+   TOKEN=$(curl -s -X POST http://localhost:8080/realms/health-ri/protocol/openid-connect/token \
+     -d grant_type=password -d client_id=catalogue-vue -d username=basket-tester -d password=basket-tester \
+     | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+   bru run public baskets frontend-flow --env local --env-var token="$TOKEN"
    ```
-   Without the CLI, open the `bruno/` folder in the Bruno app instead.
+   All requests should pass (23 requests). Tokens expire after about 5 minutes, so fetch a new one for each run. The `frontend-flow` folder calls the public discovery API, so it needs internet access. To use the Bruno app instead of the CLI, see [`bruno/README.md`](bruno/README.md).
 
 ## Debugging against a deployed Keycloak (test / acc)
 
@@ -103,7 +107,35 @@ curl -X POST "http://localhost:8081/api/v1/baskets" \
   -d '{"name": "My Sample Basket", "isDefault": false}'
 ```
 
-Other endpoints: `GET /api/v1/baskets/users`, `GET|DELETE /api/v1/baskets/{slug}`, `PUT /{slug}/rename`, `POST /{slug}/archive`, `POST /{slug}/restore`, `POST /{slug}/items`, `DELETE /{slug}/items` and `DELETE /{slug}/items/{itemId}`. See Swagger for the schemas.
+## Adding datasets to a basket
+
+The items are dataset ids: the `id` field of a result from the discovery API, for example `POST https://api.healthdata.nl/discovery/api/v1/datasets/search` with `{ "query": "", "start": 0, "rows": 3, "facets": [] }`. The basket API does not check that the ids exist.
+
+**Endpoint:** `POST /api/v1/baskets/{slug}/items`
+
+**Example payload:**
+```json
+{
+  "itemIds": [
+    "8ed04784-9301-452f-9f74-527afa3b2453",
+    "61f466e6-831f-4ad2-82a0-7357d8495411"
+  ]
+}
+```
+
+**Complete example** (basket slug `my-sample-basket`, `$TOKEN` as above):
+```bash
+curl -X POST "http://localhost:8081/api/v1/baskets/my-sample-basket/items" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"itemIds": ["8ed04784-9301-452f-9f74-527afa3b2453", "61f466e6-831f-4ad2-82a0-7357d8495411"]}'
+```
+
+Remove one item with `DELETE /api/v1/baskets/my-sample-basket/items/8ed04784-9301-452f-9f74-527afa3b2453`, or all items with `DELETE /api/v1/baskets/my-sample-basket/items`.
+
+## Other endpoints
+
+`GET /api/v1/baskets/users`, `GET|DELETE /api/v1/baskets/{slug}`, `PUT /{slug}/rename`, `POST /{slug}/archive`, `POST /{slug}/restore`, `POST /{slug}/items`, `DELETE /{slug}/items` and `DELETE /{slug}/items/{itemId}`. See Swagger for the schemas.
 
 ## Deployment
 

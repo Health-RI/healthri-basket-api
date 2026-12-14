@@ -12,13 +12,32 @@ on:
           - acc
           - prod
 
+# Least privilege: the workflow default is read-only. Only the deploy job gets packages: write.
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  deploy:
+  # Gate: the image is only built and deployed if the tests pass on the selected commit.
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     environment: ${{ inputs.environment }}
 
     env:
@@ -43,13 +62,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The tag is the commit SHA, so an existing image is the same code. Promoting
+      # test -> acc -> prod reuses it instead of rebuilding.
+      - name: Check if image already exists
+        id: image
+        run: |
+          if docker buildx imagetools inspect "${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Image ${IMAGE_TAG} already in registry, skipping build."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build and push image
+        if: steps.image.outputs.exists != 'true'
         uses: docker/build-push-action@v7
         with:
-          context: .
-          file: healthri-basket-api/Dockerfile
+          context: ./healthri-basket-api
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Azure login
         uses: azure/login@v3

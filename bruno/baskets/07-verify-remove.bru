@@ -1,0 +1,21 @@
+meta {
+  name: Verify: one item left
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only the second item remains", function () {
+    expect(res.body.items.map(i => i.itemId)).to.deep.equal(["61f466e6-831f-4ad2-82a0-7357d8495411"]);
+  });
+}

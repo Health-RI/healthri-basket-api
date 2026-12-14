@@ -1,0 +1,19 @@
+meta {
+  name: frontend-flow (needs token)
+  seq: 3
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+script:pre-request {
+  // Skip the whole authenticated flow when no token is configured.
+  if (!bru.getEnvVar("token")) {
+    bru.runner.skipRequest();
+  }
+}

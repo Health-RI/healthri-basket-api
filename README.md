@@ -44,6 +44,8 @@ To test the API:
    | pgweb (PostgreSQL browser) | `http://localhost:8082` |
    | PostgreSQL | `localhost:5432` |
 
+   > **Upgrading from the older compose file?** It used PostgreSQL 18 and a `pg18data` volume. This file uses PostgreSQL 16 (as the deployed environments do) and a new `pg16data` volume, so the stack starts with an empty database and the old data stays in `pg18data`, unused. PostgreSQL 16 cannot read PostgreSQL 18 data files. To keep local data, run `docker compose exec db pg_dump -U test healthri_basket_api > backup.sql` on the old stack before switching, then restore it into the new one with `docker compose exec -T db psql -U test healthri_basket_api < backup.sql`. If you do not need the old data, the leftover volume can be removed with Docker's volume commands (list them with `docker volume ls`).
+
 3. The API identifies the user from the `sub` claim of the access token, which must be a GUID (the local test user `basket-tester` has `00000000-0000-0000-0000-000000000001`). There is no user id in the URL.
 
 4. Run the Bruno tests ([`bruno/`](bruno/README.md)) for a quick end-to-end check. Wait until `docker compose ps` shows Keycloak as healthy, then from the repository root:
@@ -55,7 +57,7 @@ To test the API:
      | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
    bru run public baskets frontend-flow --env local --env-var token="$TOKEN"
    ```
-   All requests should pass (23 requests). Tokens expire after about 5 minutes, so fetch a new one for each run. The `frontend-flow` folder calls the public discovery API, so it needs internet access. To use the Bruno app instead of the CLI, see [`bruno/README.md`](bruno/README.md).
+   All requests should pass (28 requests). Tokens expire after about 5 minutes, so fetch a new one for each run. The `frontend-flow` folder calls the public discovery API, so it needs internet access. To use the Bruno app instead of the CLI, see [`bruno/README.md`](bruno/README.md).
 
 ## Debugging against a deployed Keycloak (test / acc)
 
@@ -79,8 +81,11 @@ The API only needs `OPENID_AUTHORITY`, `OPENID_ISSUER` and `OPENID_AUDIENCE` to 
 2. Start only the API and its database, with that env file, and skip the local Keycloak:
 
    ```bash
-   ENV_FILE=.env.acc docker compose up -d --no-deps db healthri-basket-api
+   ENV_FILE=.env.acc docker compose up -d --wait db
+   ENV_FILE=.env.acc docker compose up -d --no-deps healthri-basket-api
    ```
+
+   The first command waits until the database is healthy. Using `--no-deps` alone would skip that wait, and the API would exit if it started before PostgreSQL accepts connections.
 
    Without `ENV_FILE` the default `.env` is used. Switch back to the local Keycloak with a plain `docker compose up -d`.
 

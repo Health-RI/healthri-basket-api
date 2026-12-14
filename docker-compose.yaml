@@ -77,7 +77,10 @@ services:
       - pg16data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # -h 127.0.0.1 forces TCP: during first-time init the image runs a temporary server that only
+      # listens on the unix socket, so a socket probe could report healthy before the init scripts
+      # (which create the keycloak database) have finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -88,7 +91,8 @@ services:
     container_name: pgweb
     restart: unless-stopped
     ports:
-      - "8082:8081"
+      # Bound to localhost: pgweb has no login and is preconfigured with the database credentials.
+      - "127.0.0.1:8082:8081"
     environment:
       PGWEB_DATABASE_URL: postgres://test:test@db:5432/healthri_basket_api?sslmode=disable
     depends_on:

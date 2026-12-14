@@ -10,6 +10,19 @@ updates:
     groups:
       nuget-minor-patch:
         update-types: ["minor", "patch"]
+    # Stay on .NET 10 (LTS): these packages follow the .NET major version, so a major
+    # bump means moving to .NET 11. Minor and patch updates (security fixes) still come.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/.github/workflows"

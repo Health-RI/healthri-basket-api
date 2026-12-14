@@ -44,7 +44,12 @@ To test the API:
    | pgweb (PostgreSQL browser) | `http://localhost:8082` |
    | PostgreSQL | `localhost:5432` |
 
-   > **Upgrading from the older compose file?** It used PostgreSQL 18 and a `pg18data` volume. This file uses PostgreSQL 16 (as the deployed environments do) and a new `pg16data` volume, so the stack starts with an empty database and the old data stays in `pg18data`, unused. PostgreSQL 16 cannot read PostgreSQL 18 data files. To keep local data, run `docker compose exec db pg_dump -U test healthri_basket_api > backup.sql` on the old stack before switching, then restore it into the new one with `docker compose exec -T db psql -U test healthri_basket_api < backup.sql`. If you do not need the old data, the leftover volume can be removed with Docker's volume commands (list them with `docker volume ls`).
+   > **Already have a local database from the older compose file?** It keeps working: the stack still uses PostgreSQL 18 and the same `pg18data` volume, so your baskets are kept. The new `keycloak` database is only created when the volume is empty, so on an existing volume create it once, then start the stack again:
+   >
+   > ```bash
+   > docker compose exec -T db psql -U test -d postgres -c "CREATE DATABASE keycloak;"
+   > docker compose up -d
+   > ```
 
 3. The API identifies the user from the `sub` claim of the access token, which must be a GUID (the local test user `basket-tester` has `00000000-0000-0000-0000-000000000001`). There is no user id in the URL.
 

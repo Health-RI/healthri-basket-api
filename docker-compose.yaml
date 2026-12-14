@@ -62,7 +62,7 @@ services:
       retries: 3
 
   db:
-    image: postgres:16
+    image: postgres:18
     container_name: postgres
     # Exposing the Postgres port to the host is intended ONLY for local development.
     # Remove or restrict this in production environments to avoid security risks.
@@ -74,7 +74,7 @@ services:
       POSTGRES_PASSWORD: test
       POSTGRES_DB: healthri_basket_api
     volumes:
-      - pg16data:/var/lib/postgresql/data
+      - pg18data:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # -h 127.0.0.1 forces TCP: during first-time init the image runs a temporary server that only
@@ -100,4 +100,4 @@ services:
         condition: service_healthy
 
 volumes:
-  pg16data:  
+  pg18data:

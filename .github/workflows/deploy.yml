@@ -12,13 +12,32 @@ on:
           - acc
           - prod
 
+# Least privilege: the workflow default is read-only. Only the deploy job gets packages: write.
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  deploy:
+  # Gate: the image is only built and deployed if the tests pass on the selected commit.
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     environment: ${{ inputs.environment }}
 
     env:
@@ -30,51 +49,64 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Set image name (lowercase)
         run: |
           echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The tag is the commit SHA, so an existing image is the same code. Promoting
+      # test -> acc -> prod reuses it instead of rebuilding.
+      - name: Check if image already exists
+        id: image
+        run: |
+          if docker buildx imagetools inspect "${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Image ${IMAGE_TAG} already in registry, skipping build."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build and push image
-        uses: docker/build-push-action@v7
+        if: steps.image.outputs.exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
-          context: .
-          file: healthri-basket-api/Dockerfile
+          context: ./healthri-basket-api
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Azure login
-        uses: azure/login@v3
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      # Secrets and inputs are passed through env, not expanded inside the script text, so they
+      # cannot be interpreted as shell code. The script reads them as environment variables.
       - name: Deploy Container App
         run: |
           chmod +x scripts/azure/deploy-basket-api.sh
-          IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" \
-          ENVIRONMENT="${{ inputs.environment }}" \
-          DB_CONNECTION_STRING="${{ secrets.DB_CONNECTION_STRING }}" \
-          OPENID_AUTHORITY="${{ secrets.OPENID_AUTHORITY }}" \
-          OPENID_ISSUER="${{ secrets.OPENID_ISSUER }}" \
-          OPENID_AUDIENCE="${{ secrets.OPENID_AUDIENCE }}" \
-          OTEL_SERVICE_NAME="${{ vars.OTEL_SERVICE_NAME }}" \
-          OTEL_EXPORTER_OTLP_PROTOCOL="${{ vars.OTEL_EXPORTER_OTLP_PROTOCOL }}" \
-          OTEL_EXPORTER_OTLP_ENDPOINT="${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}" \
-          OTEL_EXPORTER_OTLP_HEADERS="${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}" \
-          GHCR_USERNAME="${{ secrets.GHCR_USERNAME }}" \
-          GHCR_PASSWORD="${{ secrets.GHCR_PASSWORD }}" \
-          scripts/azure/deploy-basket-api.sh
+          IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" scripts/azure/deploy-basket-api.sh
         env:
           REGISTRY: ${{ env.REGISTRY }}
           IMAGE_NAME: ${{ env.IMAGE_NAME }}
           IMAGE_TAG: ${{ env.IMAGE_TAG }}
-
-
+          ENVIRONMENT: ${{ inputs.environment }}
+          DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
+          OPENID_AUTHORITY: ${{ secrets.OPENID_AUTHORITY }}
+          OPENID_ISSUER: ${{ secrets.OPENID_ISSUER }}
+          OPENID_AUDIENCE: ${{ secrets.OPENID_AUDIENCE }}
+          OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
+          OTEL_EXPORTER_OTLP_PROTOCOL: ${{ vars.OTEL_EXPORTER_OTLP_PROTOCOL }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_PASSWORD: ${{ secrets.GHCR_PASSWORD }}

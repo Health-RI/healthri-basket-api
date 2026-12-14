@@ -1,0 +1,51 @@
+{
+  "realm": "health-ri",
+  "enabled": true,
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "basket-api",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "catalogue-vue",
+      "name": "catalogue vue",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:*"],
+      "webOrigins": ["+"],
+      "fullScopeAllowed": true,
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "basket-api-dedicated",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "basket-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "username": "basket-tester",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "basket-tester@example.org",
+      "firstName": "Basket",
+      "lastName": "Tester",
+      "credentials": [{ "type": "password", "value": "basket-tester", "temporary": false }]
+    }
+  ]
+}

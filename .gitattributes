@@ -1,0 +1,12 @@
+# Normalise line endings: LF in the repo and in every checkout (Windows, macOS, Linux).
+# Container files (Dockerfile, compose, shell/init scripts) break with CRLF.
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pfx binary
+*.zip binary

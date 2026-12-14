@@ -1,0 +1,21 @@
+meta {
+  name: Verify: basket is active again
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("status is active (0)", function () {
+    expect(res.body.status).to.equal(0);
+  });
+}

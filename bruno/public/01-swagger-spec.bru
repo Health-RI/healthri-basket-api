@@ -1,0 +1,22 @@
+meta {
+  name: Swagger spec is served
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/swagger/v1/swagger.json
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("documents the basket endpoints", function () {
+    expect(res.body.paths).to.have.property("/api/v1/baskets");
+    expect(res.body.paths).to.have.property("/api/v1/baskets/users");
+  });
+}

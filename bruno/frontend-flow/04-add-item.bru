@@ -1,0 +1,26 @@
+meta {
+  name: Add the dataset
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/baskets/{{basketSlug}}/items
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "itemIds": ["{{datasetId}}"] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("basket holds the dataset", function () {
+    expect(res.body.items).to.have.lengthOf(1);
+    expect(res.body.items[0].itemId).to.equal(bru.getVar("datasetId"));
+  });
+}

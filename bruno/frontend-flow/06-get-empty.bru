@@ -1,0 +1,21 @@
+meta {
+  name: Get the basket again (empty)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/{{basketSlug}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("basket is empty again", function () {
+    expect(res.body.items).to.have.lengthOf(0);
+  });
+}

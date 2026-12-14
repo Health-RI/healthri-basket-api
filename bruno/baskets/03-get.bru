@@ -1,0 +1,16 @@
+meta {
+  name: Get basket by slug
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{basketId}}
+}

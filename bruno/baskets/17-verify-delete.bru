@@ -1,0 +1,22 @@
+meta {
+  name: Verify: basket is soft-deleted
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("status is deleted (2) and the basket is still readable", function () {
+    expect(res.body.status).to.equal(2);
+    expect(res.body.deletedAt).to.not.equal(null);
+  });
+}

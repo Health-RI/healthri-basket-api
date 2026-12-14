@@ -17,7 +17,23 @@ permissions:
   packages: write
 
 jobs:
+  # Gate: the image is only built and deployed if the tests pass on the selected commit.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test --configuration Release
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
 

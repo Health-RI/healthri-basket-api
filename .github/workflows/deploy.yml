@@ -12,9 +12,9 @@ on:
           - acc
           - prod
 
+# Least privilege: the workflow default is read-only. Only the deploy job gets packages: write.
 permissions:
   contents: read
-  packages: write
 
 jobs:
   # Gate: the image is only built and deployed if the tests pass on the selected commit.
@@ -35,6 +35,9 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     environment: ${{ inputs.environment }}
 
     env:

@@ -23,6 +23,7 @@ namespace healthri_basket_api.test.Config.Tests
         {
             foreach (var name in Names)
                 Environment.SetEnvironmentVariable(name, null);
+            GC.SuppressFinalize(this);
         }
 
         [Fact]

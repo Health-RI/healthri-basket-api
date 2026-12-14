@@ -1,0 +1,22 @@
+meta {
+  name: Verify: basket is archived
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/{{slug}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("status is archived (1)", function () {
+    expect(res.body.status).to.equal(1);
+    expect(res.body.archivedAt).to.not.equal(null);
+  });
+}

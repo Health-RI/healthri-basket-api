@@ -1,0 +1,15 @@
+meta {
+  name: Request without token is rejected
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/baskets/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
